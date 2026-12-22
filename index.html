@@ -230,8 +230,21 @@ body .section.active{display:block!important}
 </style>
 
 /* Daily calendar entry modal */
+<style>
+/* Daily calendar entry modal — hidden until a calendar date is tapped */
 .daily-modal{position:fixed;inset:0;z-index:2000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}.daily-modal.open{display:flex}.daily-modal-card{width:min(100%,460px);max-height:88vh;overflow:auto;background:rgba(14,14,17,.98);border:1px solid rgba(255,255,255,.25);border-radius:22px;padding:20px;color:#fff;box-shadow:0 20px 70px rgba(0,0,0,.6)}.daily-modal-card h3{margin:0 0 6px}.daily-modal-card .field{margin:13px 0}.daily-modal-card label{display:block;margin-bottom:6px;color:#fff}.daily-modal-card input,.daily-modal-card textarea{width:100%;box-sizing:border-box;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:12px;color:#fff;font:inherit}.daily-modal-card textarea{min-height:76px}.daily-modal-actions{display:flex;gap:10px;margin-top:16px}.daily-modal-actions .btn{flex:1}
+</style>
 
+<style>
+/* D.S TRADING — white text accents */
+.purple,.value.purple,.accent-purple,.text-purple,.brand h1,.brand small,.eyebrow,.sectionhead .tag,.notice {color:#fff!important}
+</style>
+<style>
+/* D.S TRADING — all secondary and muted typography in white */
+:root { --muted:#ffffff !important; --text-muted:#ffffff !important; --secondary:#ffffff !important; }
+small,.muted,.secondary,.subtle,.caption,.hint,.label,.eyebrow,.footer,.meta,.description,.top small,.pill,.empty,.notice,.card .label,.sectionhead,.sectionhead small,.account small,.account .meta,.stat-label,th,td,nav button,.tab,.tab-button,p,label,.form-label,.help-text { color:#ffffff !important; }
+input::placeholder,textarea::placeholder { color:rgba(255,255,255,.9) !important; opacity:1 !important; }
+</style>
 </head>
 <body><div id="ds-fixed-car-background" aria-hidden="true"></div><main class="wrap">
 <header class="top"><button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false">☰</button><div class="brand"><div class="logo">D.S</div><div><h1>D.S TRADING</h1><small>PERFORMANCE TERMINAL</small></div></div><div class="top-actions"><span class="pill">● PERSONAL DASHBOARD</span></div></header>
@@ -249,6 +262,7 @@ body .section.active{display:block!important}
 <section id="import" class="section"><div class="sectionhead"><h3>CSV import & backup</h3></div><div class="panel"><h3>CSV importeren</h3><div class="field"><label>Wat wil je importeren?</label><select id="importType"><option value="payouts">Payouts</option><option value="trades">Trades</option></select></div><div class="field" style="margin-top:12px"><label>Kies CSV-bestand</label><input id="csvFile" type="file" accept=".csv,text/csv"></div><div class="hint" style="margin-top:10px">Payoutkolommen: date, firm, amount, currency, status. Tradekolommen: date, symbol, pnl, rr, notes. De import voegt rijen toe aan je bestaande gegevens.</div><button class="btn primary" style="margin-top:13px" id="importBtn">CSV importeren</button><div class="notice" id="importNotice"></div></div><div class="panel"><h3>Backup van je dashboard</h3><p class="hint">Download een JSON-backup met je payouts, accounts en trades. Bewaar die op een veilige plaats en importeer hem opnieuw als je van toestel wisselt.</p><div class="actions"><button class="btn primary" id="backup">Download volledige backup</button><label class="btn" for="restoreFile" style="cursor:pointer">Backup terugzetten</label><input id="restoreFile" type="file" accept=".json,application/json" hidden></div><div class="notice" id="backupNotice"></div></div></section>
 <div class="footer">D.S TRADING · BUILT FOR PERFORMANCE</div>
 </main>
+<div class="daily-modal" id="dailyModal" role="dialog" aria-modal="true" aria-labelledby="dailyModalTitle"><div class="daily-modal-card"><div class="actions" style="justify-content:space-between;align-items:center"><h3 id="dailyModalTitle">Dagresultaat</h3><button type="button" class="btn" id="dailyModalClose" aria-label="Sluiten">×</button></div><p class="hint" id="dailyModalDate">—</p><form id="dailyLogForm"><div class="field"><label for="dailyPnl">Dagwinst / verlies (USD)</label><input id="dailyPnl" type="number" step="0.01" placeholder="Bijv. 350 of -150"></div><div class="field"><label for="dailyRR">Resultaat in R (optioneel)</label><input id="dailyRR" type="number" step="0.1" placeholder="Bijv. 2 of -1"></div><div class="field"><label for="dailyCount">Aantal trades (optioneel)</label><input id="dailyCount" type="number" min="0" step="1" placeholder="Bijv. 3"></div><div class="field"><label for="dailyNote">Notities (optioneel)</label><textarea id="dailyNote" placeholder="Hoe verliep je tradingdag?"></textarea></div><div class="daily-modal-actions"><button type="button" class="btn" id="dailyModalCancel">Annuleren</button><button type="submit" class="btn primary">Dag opslaan</button></div></form></div></div>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -331,31 +345,5 @@ document.querySelectorAll('nav button[data-tab]').forEach(b=>b.addEventListener(
 render();renderExtended();
 })();
 </script>
-<div class="daily-modal" id="dailyModal" role="dialog" aria-modal="true" aria-labelledby="dailyModalTitle"><div class="daily-modal-card"><div class="actions" style="justify-content:space-between;align-items:center"><h3 id="dailyModalTitle">Dagresultaat</h3><button type="button" class="btn" id="dailyModalClose" aria-label="Sluiten">×</button></div><p class="hint" id="dailyModalDate">—</p><form id="dailyLogForm"><div class="field"><label for="dailyPnl">Dagwinst / verlies (USD)</label><input id="dailyPnl" type="number" step="0.01" placeholder="Bijv. 350 of -150"></div><div class="field"><label for="dailyRR">Resultaat in R (optioneel)</label><input id="dailyRR" type="number" step="0.1" placeholder="Bijv. 2 of -1"></div><div class="field"><label for="dailyCount">Aantal trades (optioneel)</label><input id="dailyCount" type="number" min="0" step="1" placeholder="Bijv. 3"></div><div class="field"><label for="dailyNote">Notities (optioneel)</label><textarea id="dailyNote" placeholder="Hoe verliep je tradingdag?"></textarea></div><div class="daily-modal-actions"><button type="button" class="btn" id="dailyModalCancel">Annuleren</button><button type="submit" class="btn primary">Dag opslaan</button></div></form></div></div>
-</body></html>
-<style>
-/* D.S TRADING — white text accents */
-.purple,.value.purple,.accent-purple,.text-purple,.brand h1,.brand small,.eyebrow,.sectionhead .tag,.notice {color:#fff!important}
-</style>
 
-<style>
-/* D.S TRADING — all secondary and muted typography in white */
-:root {
-  --muted: #ffffff !important;
-  --text-muted: #ffffff !important;
-  --secondary: #ffffff !important;
-}
-small, .muted, .secondary, .subtle, .caption, .hint,
-.label, .eyebrow, .footer, .meta, .description,
-.top small, .pill, .empty, .notice,
-.card .label, .sectionhead, .sectionhead small,
-.account small, .account .meta, .stat-label,
-th, td, nav button, .tab, .tab-button,
-p, label, .form-label, .help-text {
-  color: #ffffff !important;
-}
-input::placeholder, textarea::placeholder {
-  color: rgba(255,255,255,.9) !important;
-  opacity: 1 !important;
-}
-</style>
+</body></html>
