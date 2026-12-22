@@ -223,6 +223,21 @@ nav[aria-hidden="true"]{display:none!important}.top{display:flex;align-items:cen
 /* D.S TRADING: true single-page navigation */
 body .section{display:none!important}
 body .section.active{display:block!important}
+
+/* D.S TRADING responsive header */
+.top{display:flex;align-items:center;gap:12px;min-width:0}
+.top .menu-toggle{position:static;flex:0 0 42px;width:42px;height:42px}
+.brand{flex:1;min-width:0;gap:9px}
+.brand h1{white-space:nowrap;font-size:clamp(14px,2.4vw,20px);letter-spacing:1px}
+.brand small{display:block;font-size:9px;letter-spacing:1.2px;white-space:nowrap}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.top-actions .pill{white-space:nowrap;font-size:10px;padding:6px 9px}
+@media(max-width:600px){
+ .top{gap:8px}.brand{gap:7px}.brand .logo{width:38px;height:38px;flex:0 0 38px}
+ .brand h1{font-size:14px;letter-spacing:.5px}.brand small{font-size:7px;letter-spacing:.6px}
+ .top-actions .pill{font-size:8px;padding:5px 6px}
+}
+@media(max-width:390px){.top-actions .pill{display:none}}
 </style><style>
 /* D.S TRADING — added analytics, calendar and risk modules; existing theme/background retained */
 .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:18px}.calendar-cell{min-height:64px;border:1px solid rgba(255,255,255,.25);border-radius:11px;background:rgba(10,10,10,.34);color:#fff;padding:7px 4px;text-align:center;cursor:pointer;font-size:12px}.calendar-cell small{display:block;font-size:9px;line-height:1.2;margin-top:5px;overflow-wrap:anywhere}.calendar-cell.head{min-height:0;border:0;background:transparent;cursor:default;font-weight:800}.calendar-cell.profit{border-color:rgba(57,217,138,.75);background:rgba(10,95,52,.35)}.calendar-cell.loss{border-color:rgba(255,102,119,.75);background:rgba(120,25,42,.35)}.calendar-cell.selected{outline:2px solid #fff;outline-offset:1px}.calendar-cell.emptyday{visibility:hidden}.metric-row{display:flex;justify-content:space-between;gap:12px;padding:10px 2px;border-bottom:1px solid rgba(255,255,255,.18);color:#fff}.metric-row:last-child{border-bottom:0}.trade-shot{max-width:100%;max-height:220px;border-radius:12px;border:1px solid rgba(255,255,255,.35);margin-top:8px}.trade-shot-btn{font-size:11px;padding:6px 9px}.positive{color:#39d98a!important}.negative{color:#ff6677!important}
@@ -247,7 +262,7 @@ input::placeholder,textarea::placeholder { color:rgba(255,255,255,.9) !important
 </style>
 </head>
 <body><div id="ds-fixed-car-background" aria-hidden="true"></div><main class="wrap">
-<header class="top"><button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false">☰</button><div class="brand"><div class="logo">D.S</div><div><h1>D.S TRADING</h1><small>PERFORMANCE TERMINAL</small></div></div><div class="top-actions"><span class="pill">● PERSONAL DASHBOARD</span><span id="cloudStatus" class="pill" style="font-size:10px">● NIET VERBONDEN</span><button type="button" class="btn" id="cloudSignOut" hidden>Uitloggen</button></div></header>
+<header class="top"><button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false">☰</button><div class="brand"><div class="logo">D.S</div><div><h1>D.S TRADING</h1><small>PERFORMANCE TERMINAL</small></div></div><div class="top-actions"><span class="pill">● PERSONAL DASHBOARD</span></div></header>
 <nav aria-hidden="true"><button class="active" data-tab="overview">Overview</button><button data-tab="payouts">Payouts</button><button data-tab="accounts">Accounts</button><button data-tab="journal">Trading journal</button><button data-tab="analytics">Analytics</button><button data-tab="calendar">Kalender</button><button data-tab="risk">Risk management</button><button data-tab="import">CSV import/export</button></nav>
 <div class="menu-backdrop" id="menuBackdrop"></div><aside class="side-menu" id="sideMenu" aria-hidden="true"><div class="menu-head"><b>NAVIGATIE</b><button type="button" id="menuClose" aria-label="Sluiten">×</button></div><button data-menu-tab="overview">Overview</button><button data-menu-tab="payouts">Payouts</button><button data-menu-tab="accounts">Accounts</button><button data-menu-tab="journal">Trading Journal</button><button data-menu-tab="analytics">Analytics</button><button data-menu-tab="calendar">Kalender</button><button data-menu-tab="risk">Risk Management</button><button data-menu-tab="import">CSV import/export</button></aside>
 <section id="overview" class="section active"><section class="hero"><div class="eyebrow">Trading journey · gestart 24 september 2026</div><h2 id="heroTotal">$24,644.16</h2><p>Lifetime payouts · Lucid Trading</p></section>
@@ -255,7 +270,7 @@ input::placeholder,textarea::placeholder { color:rgba(255,255,255,.9) !important
 <div class="sectionhead"><h3>Performance overview</h3><span class="tag">USD · LIFETIME</span></div><div class="panel"><h3>Payout performance</h3><div class="bars" id="chart"></div><p class="hint">Je payoutgeschiedenis vanaf je allereerste payout op 24 september 2026.</p></div><div class="panel"><h3>Recent payouts</h3><div id="recent"></div></div></section>
 <section id="payouts" class="section"><div class="sectionhead"><h3>Payout history</h3><button class="btn" id="exportPayouts">Export payouts CSV</button></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>Datum</th><th>Prop firm</th><th>Status</th><th>Bedrag</th></tr></thead><tbody id="payoutRows"></tbody></table></div></div><div class="panel"><h3>Nieuwe payout registreren</h3><form id="payoutForm" class="formgrid"><div class="field"><label>Datum</label><input id="pDate" type="date" required></div><div class="field"><label>Bedrag (USD)</label><input id="pAmount" type="number" step="0.01" min="0.01" placeholder="2500.00" required></div><div class="field"><label>Prop firm</label><input id="pFirm" value="Lucid Trading"></div><div class="field"><label>Status</label><select id="pStatus"><option>Paid</option><option>Pending</option></select></div><div class="field full"><button class="btn primary" type="submit">+ Payout toevoegen</button></div></form><div class="notice" id="pNotice"></div></div></section>
 <section id="accounts" class="section"><div class="sectionhead"><h3>Funded accounts</h3><span class="tag">ACCOUNT MANAGER</span></div><div class="panel"><div id="accountList" class="empty">Nog geen accounts toegevoegd.</div></div><div class="panel"><h3>Account toevoegen</h3><form id="accountForm" class="formgrid"><div class="field"><label>Prop firm</label><select id="aFirm"><option>Lucid Trading</option><option>Topstep</option><option>Apex</option><option>FTMO</option><option>Other</option></select></div><div class="field"><label>Accountnaam</label><input id="aName" placeholder="LucidFlex 50K #1" required></div><div class="field"><label>Balans (USD)</label><input id="aBalance" type="number" value="50000" required></div><div class="field"><label>Beschikbare buffer (USD)</label><input id="aBuffer" type="number" value="0"></div><div class="field full"><button class="btn primary" id="accountSubmitLabel">+ Account toevoegen</button><button type="button" class="btn" id="cancelAccountEdit" hidden>Annuleren</button></div></form></div></section>
-<section id="journal" class="section"><div class="sectionhead"><h3>Trading journal</h3><span class="tag">READY FOR YOUR NEXT TRADE</span></div><div class="panel"><h3>Trade toevoegen</h3><form id="tradeForm" class="formgrid"><div class="field"><label>Datum</label><input id="tDate" type="date" required></div><div class="field"><label>Instrument</label><select id="tSymbol"><option>NQ</option><option>MNQ</option><option>YM</option><option>MYM</option><option>ES</option><option>MES</option><option>Other</option></select></div><div class="field"><label>Trade resultaat</label><select id="tOutcome"><option value="win">Win</option><option value="loss">Loss</option><option value="be">Break-even</option></select></div><div class="field"><label>Resultaat P&L (USD)</label><input id="tPnl" type="number" step="0.01" min="0" required placeholder="Bijv. 250"></div><div class="field"><label>R multiple</label><input id="tRR" type="number" step="0.1" placeholder="2"></div><div class="field"><label>Entryprijs (optioneel)</label><input id="tEntry" type="number" step="0.01" placeholder="Entry"></div><div class="field"><label>Stop loss (optioneel)</label><input id="tStop" type="number" step="0.01" placeholder="Stop loss"></div><div class="field"><label>Take profit (optioneel)</label><input id="tTarget" type="number" step="0.01" placeholder="Take profit"></div><div class="field"><label>Risico in USD</label><input id="tRisk" type="number" step="0.01" min="0" placeholder="Bijv. 150"></div><div class="field"><label>Setup</label><input id="tSetup" placeholder="Liquidity sweep, FVG..."></div><div class="field"><label>Sessie</label><select id="tSession"><option value="">Selecteer sessie</option><option>NY AM</option><option>NY PM</option><option>London</option><option>Asia</option><option>Other</option></select></div><div class="field full"><label>Notities / setup</label><input id="tNotes" placeholder="Wat zag je? Wat ging goed of fout?"></div><div class="field full"><label>Trade screenshot (optioneel)</label><input id="tScreenshot" type="file" accept="image/*"><span class="hint">Screenshots worden apart opgeslagen, zodat je tradinggegevens niet onnodig groot worden.</span></div><div class="field full"><div class="actions"><button id="tradeSubmit" class="btn primary" type="submit">+ Trade opslaan</button><button id="cancelTradeEdit" class="btn" type="button" hidden>Annuleren</button></div></div></form></div><div class="panel"><h3>Trade history</h3><div class="tablewrap"><table><thead><tr><th>Datum</th><th>Instrument</th><th>Notities</th><th>P&L (USD)</th></tr></thead><tbody id="tradeRows"></tbody></table></div><div class="hint" id="tradeStats">Nog geen trades geregistreerd. Je journal begint vanaf je volgende trade.</div></div></section>
+<section id="journal" class="section"><div class="sectionhead"><h3>Trading journal</h3><span class="tag">READY FOR YOUR NEXT TRADE</span></div><div class="panel"><h3>Trade toevoegen</h3><form id="tradeForm" class="formgrid"><div class="field"><label>Datum</label><input id="tDate" type="date" required></div><div class="field"><label>Instrument</label><select id="tSymbol"><option>NQ</option><option>MNQ</option><option>YM</option><option>MYM</option><option>ES</option><option>MES</option><option>Other</option></select></div><div class="field"><label>Trade resultaat</label><select id="tOutcome"><option value="win">Win</option><option value="loss">Loss</option><option value="be">Break-even</option></select></div><div class="field"><label>Resultaat P&L (USD)</label><input id="tPnl" type="number" step="0.01" min="0" required placeholder="Bijv. 250"></div><div class="field"><label>R multiple</label><input id="tRR" type="text" inputmode="decimal" placeholder="Bijv. 2,63 of 1:2,63"></div><div class="field"><label>Entryprijs (optioneel)</label><input id="tEntry" type="number" step="0.01" placeholder="Entry"></div><div class="field"><label>Stop loss (optioneel)</label><input id="tStop" type="number" step="0.01" placeholder="Stop loss"></div><div class="field"><label>Take profit (optioneel)</label><input id="tTarget" type="number" step="0.01" placeholder="Take profit"></div><div class="field"><label>Risico in USD</label><input id="tRisk" type="number" step="0.01" min="0" placeholder="Bijv. 150"></div><div class="field"><label>Setup</label><input id="tSetup" placeholder="Liquidity sweep, FVG..."></div><div class="field"><label>Sessie</label><select id="tSession"><option value="">Selecteer sessie</option><option>NY AM</option><option>NY PM</option><option>London</option><option>Asia</option><option>Other</option></select></div><div class="field full"><label>Notities / setup</label><input id="tNotes" placeholder="Wat zag je? Wat ging goed of fout?"></div><div class="field full"><label>Trade screenshot (optioneel)</label><input id="tScreenshot" type="file" accept="image/*"><span class="hint">Screenshots worden apart opgeslagen, zodat je tradinggegevens niet onnodig groot worden.</span></div><div class="field full"><div class="actions"><button id="tradeSubmit" class="btn primary" type="submit">+ Trade opslaan</button><button id="cancelTradeEdit" class="btn" type="button" hidden>Annuleren</button></div></div></form></div><div class="panel"><h3>Trade history</h3><div class="tablewrap"><table><thead><tr><th>Datum</th><th>Instrument</th><th>Notities</th><th>P&L (USD)</th></tr></thead><tbody id="tradeRows"></tbody></table></div><div class="hint" id="tradeStats">Nog geen trades geregistreerd. Je journal begint vanaf je volgende trade.</div></div></section>
 <section id="analytics" class="section"><div class="sectionhead"><h3>Trading analytics</h3><span class="tag">LIVE PERFORMANCE</span></div><div class="stats"><div class="card"><div class="label">Winrate</div><div class="value" id="anWinrate">0%</div></div><div class="card"><div class="label">Profit factor</div><div class="value" id="anPF">—</div></div><div class="card"><div class="label">Gemiddelde RR</div><div class="value" id="anRR">—</div></div><div class="card"><div class="label">Aantal trades</div><div class="value" id="anCount">0</div></div></div><div class="panel"><h3>Winst per week</h3><div id="weeklyStats" class="empty">Nog geen trades geregistreerd.</div></div><div class="panel"><h3>Winst per maand</h3><div id="monthlyStats" class="empty">Nog geen trades geregistreerd.</div></div><p class="hint">Winrate sluit break-even trades uit. Profit factor = totale winst gedeeld door de absolute totale verliezen. Gemiddelde RR gebruikt alleen trades met een ingevulde R-multiple.</p></section>
 <section id="calendar" class="section"><div class="sectionhead"><h3>Tradingkalender</h3><span class="tag">DAILY P&amp;L</span></div><div class="panel"><div class="actions" style="margin-top:0;align-items:center"><button class="btn" id="calPrev">← Vorige</button><b id="calMonth" style="flex:1;text-align:center">—</b><button class="btn" id="calNext">Volgende →</button></div><div id="calendarGrid" class="calendar-grid"></div><div class="hint" id="calendarSummary"></div></div><div class="panel"><h3>Trades op geselecteerde dag</h3><div id="calendarDayTrades" class="empty">Selecteer een dag in de kalender.</div></div></section>
 <section id="risk" class="section"><div class="sectionhead"><h3>Risk management</h3><span class="tag">PROTECT YOUR BUFFER</span></div><div class="panel"><h3>Risicocalculator</h3><div class="formgrid"><div class="field"><label>Accountbalans (USD)</label><input id="riskBalance" type="number" value="50000" min="0"></div><div class="field"><label>Risico per trade (%)</label><input id="riskPercent" type="number" value="0.5" min="0" step="0.05"></div><div class="field"><label>Stopafstand (punten)</label><input id="riskDistance" type="number" min="0" step="0.25" placeholder="Bijv. 20"></div><div class="field"><label>Waarde per punt per contract ($)</label><input id="riskPointValue" type="number" min="0" step="0.01" value="20"></div></div><div class="stats" style="margin-bottom:0"><div class="card"><div class="label">Max risico</div><div class="value green" id="riskAmount">$250.00</div></div><div class="card"><div class="label">Contracten (indicatie)</div><div class="value" id="riskContracts">—</div></div></div><p class="hint">Contracten worden naar beneden afgerond. Controleer altijd de tick-/puntwaarde van je instrument en eventuele fees.</p></div><div class="panel"><h3>Funded account buffers</h3><div id="riskAccounts" class="empty">Voeg accounts toe via Accounts om je buffers hier te zien.</div></div><div class="panel"><h3>Dagelijkse verlieslimiet</h3><div class="formgrid"><div class="field"><label>Dagelijkse limiet (USD)</label><input id="dailyLimit" type="number" min="0" step="0.01" placeholder="Bijv. 500"></div><div class="field"><label>Resultaat vandaag (USD)</label><input id="dailyResult" type="number" step="0.01" value="0"></div></div><div class="value" id="dailyRiskStatus">Vul je limiet in.</div><p class="hint">Dit is een hulpmiddel om je daglimiet op te volgen, geen automatische blokkering van je broker.</p></div></section>
@@ -263,7 +278,7 @@ input::placeholder,textarea::placeholder { color:rgba(255,255,255,.9) !important
 <div class="footer">D.S TRADING · BUILT FOR PERFORMANCE</div>
 </main>
 <div class="daily-modal" id="dailyModal" role="dialog" aria-modal="true" aria-labelledby="dailyModalTitle"><div class="daily-modal-card"><div class="actions" style="justify-content:space-between;align-items:center"><h3 id="dailyModalTitle">Dagresultaat</h3><button type="button" class="btn" id="dailyModalClose" aria-label="Sluiten">×</button></div><p class="hint" id="dailyModalDate">—</p><form id="dailyLogForm"><div class="field"><label for="dailyPnl">Dagwinst / verlies (USD)</label><input id="dailyPnl" type="number" step="0.01" placeholder="Bijv. 350 of -150"></div><div class="field"><label for="dailyRR">Resultaat in R (optioneel)</label><input id="dailyRR" type="number" step="0.1" placeholder="Bijv. 2 of -1"></div><div class="field"><label for="dailyCount">Aantal trades (optioneel)</label><input id="dailyCount" type="number" min="0" step="1" placeholder="Bijv. 3"></div><div class="field"><label for="dailyNote">Notities (optioneel)</label><textarea id="dailyNote" placeholder="Hoe verliep je tradingdag?"></textarea></div><div class="daily-modal-actions"><button type="button" class="btn" id="dailyModalCancel">Annuleren</button><button type="submit" class="btn primary">Dag opslaan</button></div></form></div></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -276,60 +291,13 @@ const money=n=>'$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,
 const fmtDate=s=>{if(!s)return '—';const [y,m,d]=s.split('-');return `${d}-${m}-${y}`};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-const SUPABASE_URL='https://vmzfywoyzpqlxkdsxypc.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY='sb_publishable_9MsBm_wnZOsycuUOFIbZRA_Ma4VL9Cb';
-let dsSupabase=null,dsUser=null,dsCloudReady=false,dsApplyingCloud=false,dsSaveTimer=null,dsSessionTask=null,dsSessionTaskUserId=null;
-function setCloudStatus(message){const el=$('cloudStatus');if(el)el.textContent='● '+message;}
-function showAuthGate(show){$('dsAuthGate')?.classList.toggle('show',!!show);document.body.style.overflow=show?'hidden':'';}
-function queueCloudSave(){
- if(!dsCloudReady||!dsUser||dsApplyingCloud)return;
- clearTimeout(dsSaveTimer);
- setCloudStatus('SYNCHRONISEREN…');
- dsSaveTimer=setTimeout(async()=>{
-  try{
-   const {error}=await dsSupabase.from('user_app_state').upsert({user_id:dsUser.id,state:state,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-   if(error)throw error;
-   setCloudStatus('GESYNCHRONISEERD');
-  }catch(err){console.error('D.S cloud sync:',err);setCloudStatus('SYNCFOUT');}
- },800);
+// Cloud sync tijdelijk uitgeschakeld: eerst stabiele lokale basis.
+function persist(){
+ try{localStorage.setItem(KEY,JSON.stringify(state));}
+ catch(e){alert('Opslaan lukt niet. Exporteer een backup om je gegevens veilig te stellen.')}
+ render();
+ if(typeof renderExtended==='function')renderExtended();
 }
-async function applyCloudSession(session){
- if(!session?.user){
-  dsUser=null;dsCloudReady=false;dsSessionTask=null;dsSessionTaskUserId=null;
-  showAuthGate(true);setCloudStatus('NIET VERBONDEN');
-  if($('cloudSignOut'))$('cloudSignOut').hidden=true;
-  return;
- }
- const userId=session.user.id;
- // Auth events and the login form can report the same session nearly simultaneously.
- // Reuse the in-flight load instead of running two competing cloud loads.
- if(dsSessionTask&&dsSessionTaskUserId===userId)return dsSessionTask;
- if(dsUser?.id===userId&&dsCloudReady){showAuthGate(false);return;}
- dsSessionTaskUserId=userId;
- dsUser=session.user;
- showAuthGate(false);if($('cloudSignOut'))$('cloudSignOut').hidden=false;setCloudStatus('VERBINDEN…');
- dsSessionTask=(async()=>{
-  try{
-   const {data,error}=await dsSupabase.from('user_app_state').select('state').eq('user_id',userId).maybeSingle();
-   if(error)throw error;
-   if(data&&data.state&&Array.isArray(data.state.payouts)&&Array.isArray(data.state.accounts)&&Array.isArray(data.state.trades)){
-    dsApplyingCloud=true;state=data.state;if(!state.dailyLogs||typeof state.dailyLogs!=='object')state.dailyLogs={};localStorage.setItem(KEY,JSON.stringify(state));render();if(typeof renderExtended==='function')renderExtended();dsApplyingCloud=false;
-    dsCloudReady=true;setCloudStatus('GESYNCHRONISEERD');
-   }else{
-    dsCloudReady=true;await new Promise(resolve=>{queueCloudSave();setTimeout(resolve,1100);});
-    setCloudStatus('GEKOPPELD');
-   }
-  }catch(err){
-   dsApplyingCloud=false;dsCloudReady=false;console.error('D.S cloud load:',err);
-   // A cloud/table error is not an authentication failure. Keep the valid session
-   // and dashboard open; report the sync issue without forcing another login.
-   setCloudStatus('SYNCFOUT');
-   if($('dsAuthMsg'))$('dsAuthMsg').textContent='Je bent ingelogd, maar synchroniseren lukt nog niet: '+(err.message||'controleer de tabel en RLS-instellingen');
-  }
- })();
- try{return await dsSessionTask;}finally{dsSessionTask=null;}
-}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){alert('Opslaan lukt niet. Exporteer een backup om je gegevens veilig te stellen.')}render();if(typeof renderExtended==='function')renderExtended();queueCloudSave();}
 
 function render(){
  const paid=state.payouts.filter(p=>p.status==='Paid'),total=paid.reduce((s,p)=>s+Number(p.amount||0),0),pnl=state.trades.reduce((s,t)=>s+Number(t.pnl||0),0);
@@ -360,7 +328,7 @@ $('cancelAccountEdit').addEventListener('click',resetAccountForm);
 let editingTradeId=null;
 function resetTradeForm(){editingTradeId=null;$('tradeForm').reset();$('tradeOutcome').value='win';$('tradeSubmit').textContent='+ Trade opslaan';$('cancelTradeEdit').hidden=true;}
 $('cancelTradeEdit').addEventListener('click',resetTradeForm);
-$('tradeForm').addEventListener('submit',async e=>{e.preventDefault();const existing=editingTradeId?state.trades.find(x=>x.id===editingTradeId):null;const raw=Math.abs(Number($('tPnl').value));if(!$('tDate').value||!Number.isFinite(raw))return;const outcome=$('tOutcome').value;const signedPnl=outcome==='loss'?-raw:outcome==='be'?0:raw;const t={...(existing||{}),id:existing?.id||('trade_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)),date:$('tDate').value,symbol:$('tSymbol').value,pnl:signedPnl,rr:Number($('tRR').value||0),risk:Number($('tRisk').value||0),entry:$('tEntry').value,stop:$('tStop').value,target:$('tTarget').value,setup:$('tSetup').value.trim(),session:$('tSession').value,notes:$('tNotes').value.trim()};const file=$('tScreenshot').files[0];if(file){try{await saveTradeScreenshot(t.id,file);t.hasScreenshot=true;}catch(err){alert('Screenshot kon niet worden opgeslagen. De bestaande trade blijft bewaard.');return;}}if(existing){state.trades[state.trades.indexOf(existing)]=t;}else{state.trades.push(t);}persist();resetTradeForm();});
+$('tradeForm').addEventListener('submit',async e=>{e.preventDefault();const existing=editingTradeId?state.trades.find(x=>x.id===editingTradeId):null;const raw=Math.abs(Number($('tPnl').value));if(!$('tDate').value||!Number.isFinite(raw))return;const outcome=$('tOutcome').value;const signedPnl=outcome==='loss'?-raw:outcome==='be'?0:raw;const t={...(existing||{}),id:existing?.id||('trade_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)),date:$('tDate').value,symbol:$('tSymbol').value,pnl:signedPnl,rr:(()=>{const v=$('tRR').value.trim().replace(',','.');const n=v.includes(':')?v.split(':').pop():v;return Number(n||0)})(),risk:Number($('tRisk').value||0),entry:$('tEntry').value,stop:$('tStop').value,target:$('tTarget').value,setup:$('tSetup').value.trim(),session:$('tSession').value,notes:$('tNotes').value.trim()};const file=$('tScreenshot').files[0];if(file){try{await saveTradeScreenshot(t.id,file);t.hasScreenshot=true;}catch(err){alert('Screenshot kon niet worden opgeslagen. De bestaande trade blijft bewaard.');return;}}if(existing){state.trades[state.trades.indexOf(existing)]=t;}else{state.trades.push(t);}persist();resetTradeForm();});
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.editAccount!==undefined){editingAccountIndex=Number(b.dataset.editAccount);const a=state.accounts[editingAccountIndex];if(!a)return;$('aFirm').value=a.firm||'Lucid Trading';$('aName').value=a.name||'';$('aBalance').value=Number(a.balance||0);$('aBuffer').value=Number(a.buffer||0);$('accountSubmitLabel').textContent='Wijzigingen opslaan';$('cancelAccountEdit').hidden=false;$('accountForm').scrollIntoView({behavior:'smooth',block:'center'});}if(b.dataset.deleteAccount!==undefined){const idx=Number(b.dataset.deleteAccount);if(confirm('Dit account verwijderen?')){state.accounts.splice(idx,1);if(editingAccountIndex===idx)resetAccountForm();persist();}}if(b.dataset.editTrade!==undefined){const t=state.trades.find(x=>x.id===b.dataset.editTrade);if(!t)return;editingTradeId=t.id;$('tDate').value=t.date||'';$('tSymbol').value=t.symbol||'NQ';$('tPnl').value=Math.abs(Number(t.pnl||0));$('tOutcome').value=Number(t.pnl)<0?'loss':Number(t.pnl)>0?'win':'be';$('tRR').value=t.rr??'';$('tRisk').value=t.risk??'';$('tEntry').value=t.entry??'';$('tStop').value=t.stop??'';$('tTarget').value=t.target??'';$('tSetup').value=t.setup??'';$('tSession').value=t.session??'';$('tNotes').value=t.notes??'';$('tradeSubmit').textContent='Wijzigingen opslaan';$('cancelTradeEdit').hidden=false;$('tradeForm').scrollIntoView({behavior:'smooth',block:'center'});}if(b.dataset.deleteTrade!==undefined){const idx=state.trades.findIndex(t=>t.id===b.dataset.deleteTrade);if(idx>=0&&confirm('Deze trade verwijderen?')){state.trades.splice(idx,1);persist();if(editingTradeId===b.dataset.deleteTrade)resetTradeForm();}}if(b.dataset.deletePayout!==undefined){const idx=state.payouts.findIndex(p=>(p.id||'')===b.dataset.deletePayout&&p.date===b.dataset.date&&Number(p.amount)===Number(b.dataset.amount));if(idx>=0&&confirm('Deze payout verwijderen?')){state.payouts.splice(idx,1);persist();}}});
 function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200)}
@@ -404,53 +372,8 @@ document.querySelectorAll('nav button[data-tab]').forEach(b=>b.addEventListener(
 ['riskBalance','riskPercent','riskDistance','riskPointValue','dailyLimit','dailyResult'].forEach(id=>$(id)?.addEventListener('input',updateRiskCalc));$('calPrev')?.addEventListener('click',()=>{calendarDate.setMonth(calendarDate.getMonth()-1);renderCalendar();});$('calNext')?.addEventListener('click',()=>{calendarDate.setMonth(calendarDate.getMonth()+1);renderCalendar();});$('calendarGrid')?.addEventListener('click',e=>{const b=e.target.closest('[data-cal-day]');if(b)renderCalendarDay(b.dataset.calDay);});
 
 render();renderExtended();
-const authForm=$('dsAuthForm');
-authForm?.addEventListener('submit',async e=>{
- e.preventDefault();if(!dsSupabase){$('dsAuthMsg').textContent='Supabase-client kon niet laden. Vernieuw de pagina.';return;}
- const email=$('dsAuthEmail').value.trim(),password=$('dsAuthPassword').value;
- $('dsAuthSubmit').disabled=true;$('dsAuthSubmit').textContent='Even wachten…';$('dsAuthMsg').textContent='';
- try{const {data,error}=await dsSupabase.auth.signInWithPassword({email,password});if(error)throw error;await applyCloudSession(data.session);}
- catch(err){$('dsAuthMsg').textContent=err.message||'Inloggen mislukt.';}
- finally{$('dsAuthSubmit').disabled=false;$('dsAuthSubmit').textContent='Inloggen';}
-});
-$('cloudSignOut')?.addEventListener('click',async()=>{if(dsSupabase)await dsSupabase.auth.signOut();});
-if(window.supabase?.createClient){
- dsSupabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
-  auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
- });
- // INITIAL_SESSION supplies the stored login on startup; auth events are the
- // single source of truth, avoiding a race with a separate getSession() call.
- dsSupabase.auth.onAuthStateChange((event,session)=>{
-  if(event==='SIGNED_OUT'){applyCloudSession(null);return;}
-  if(session?.user)setTimeout(()=>applyCloudSession(session),0);
-  else if(event==='INITIAL_SESSION')applyCloudSession(null);
- });
-}else{showAuthGate(true);$('dsAuthMsg').textContent='Supabase-client kon niet laden. Controleer je internetverbinding.';}
 })();
 </script>
 
 
-<style>
-#dsAuthGate{position:fixed;inset:0;z-index:99999;background:rgba(5,5,9,.94);backdrop-filter:blur(18px);display:none;align-items:center;justify-content:center;padding:20px}
-#dsAuthGate.show{display:flex}
-#dsAuthCard{width:min(440px,100%);background:#17131f;border:1px solid #55466a;border-radius:22px;padding:26px;box-shadow:0 24px 80px #0009;color:#fff}
-#dsAuthCard h2{margin:0 0 8px;font-size:25px}#dsAuthCard p{color:#c4b8d2;line-height:1.5}
-#dsAuthCard label{display:block;margin:16px 0 6px;font-size:13px;color:#ddd}
-#dsAuthCard input{width:100%;padding:13px 14px;border:1px solid #51445f;border-radius:11px;background:#0e0b14;color:white;font:inherit}
-#dsAuthCard button{margin-top:16px;width:100%;padding:13px;border:0;border-radius:11px;background:#8b5cf6;color:white;font-weight:700;font-size:15px}
-#dsAuthMsg{min-height:22px;margin-top:12px;font-size:13px;color:#fbbf24}
-</style>
-<div id="dsAuthGate" role="dialog" aria-modal="true" aria-labelledby="dsAuthTitle">
- <form id="dsAuthForm">
-  <div id="dsAuthCard">
-   <div class="logo" style="margin-bottom:18px">D.S</div>
-   <h2 id="dsAuthTitle">D.S TRADING</h2>
-   <p>Log in om je tradinggegevens veilig te synchroniseren tussen je iPhone en computer.</p>
-   <label for="dsAuthEmail">E-mailadres</label><input id="dsAuthEmail" type="email" autocomplete="username" required>
-   <label for="dsAuthPassword">Wachtwoord</label><input id="dsAuthPassword" type="password" autocomplete="current-password" required>
-   <button id="dsAuthSubmit" type="submit">Inloggen</button>
-   <div id="dsAuthMsg" aria-live="polite"></div>
-  </div>
- </form>
-</div>
 </body></html>
