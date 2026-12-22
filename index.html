@@ -278,7 +278,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 
 const SUPABASE_URL='https://vmzfywoyzpqlxkdsxypc.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_9MsBm_wnZOsycuUOFIbZRA_Ma4VL9Cb';
-let dsSupabase=null,dsUser=null,dsCloudReady=false,dsApplyingCloud=false,dsSaveTimer=null;
+let dsSupabase=null,dsUser=null,dsCloudReady=false,dsApplyingCloud=false,dsSaveTimer=null,dsSessionTask=null,dsSessionTaskUserId=null;
 function setCloudStatus(message){const el=$('cloudStatus');if(el)el.textContent='● '+message;}
 function showAuthGate(show){$('dsAuthGate')?.classList.toggle('show',!!show);document.body.style.overflow=show?'hidden':'';}
 function queueCloudSave(){
@@ -294,21 +294,40 @@ function queueCloudSave(){
  },800);
 }
 async function applyCloudSession(session){
- dsUser=session?.user||null;
- if(!dsUser){dsCloudReady=false;showAuthGate(true);setCloudStatus('NIET VERBONDEN');if($('cloudSignOut'))$('cloudSignOut').hidden=true;return;}
+ if(!session?.user){
+  dsUser=null;dsCloudReady=false;dsSessionTask=null;dsSessionTaskUserId=null;
+  showAuthGate(true);setCloudStatus('NIET VERBONDEN');
+  if($('cloudSignOut'))$('cloudSignOut').hidden=true;
+  return;
+ }
+ const userId=session.user.id;
+ // Auth events and the login form can report the same session nearly simultaneously.
+ // Reuse the in-flight load instead of running two competing cloud loads.
+ if(dsSessionTask&&dsSessionTaskUserId===userId)return dsSessionTask;
+ if(dsUser?.id===userId&&dsCloudReady){showAuthGate(false);return;}
+ dsSessionTaskUserId=userId;
+ dsUser=session.user;
  showAuthGate(false);if($('cloudSignOut'))$('cloudSignOut').hidden=false;setCloudStatus('VERBINDEN…');
- try{
-  const {data,error}=await dsSupabase.from('user_app_state').select('state').eq('user_id',dsUser.id).maybeSingle();
-  if(error)throw error;
-  if(data&&data.state&&Array.isArray(data.state.payouts)&&Array.isArray(data.state.accounts)&&Array.isArray(data.state.trades)){
-   dsApplyingCloud=true;state=data.state;if(!state.dailyLogs||typeof state.dailyLogs!=='object')state.dailyLogs={};localStorage.setItem(KEY,JSON.stringify(state));render();if(typeof renderExtended==='function')renderExtended();dsApplyingCloud=false;
-   dsCloudReady=true;setCloudStatus('GESYNCHRONISEERD');
-  }else{
-   // First authenticated device seeds the cloud with its existing local dashboard.
-   dsCloudReady=true;await new Promise(resolve=>{queueCloudSave();setTimeout(resolve,1100);});
-   setCloudStatus('GEKOPPELD');
+ dsSessionTask=(async()=>{
+  try{
+   const {data,error}=await dsSupabase.from('user_app_state').select('state').eq('user_id',userId).maybeSingle();
+   if(error)throw error;
+   if(data&&data.state&&Array.isArray(data.state.payouts)&&Array.isArray(data.state.accounts)&&Array.isArray(data.state.trades)){
+    dsApplyingCloud=true;state=data.state;if(!state.dailyLogs||typeof state.dailyLogs!=='object')state.dailyLogs={};localStorage.setItem(KEY,JSON.stringify(state));render();if(typeof renderExtended==='function')renderExtended();dsApplyingCloud=false;
+    dsCloudReady=true;setCloudStatus('GESYNCHRONISEERD');
+   }else{
+    dsCloudReady=true;await new Promise(resolve=>{queueCloudSave();setTimeout(resolve,1100);});
+    setCloudStatus('GEKOPPELD');
+   }
+  }catch(err){
+   dsApplyingCloud=false;dsCloudReady=false;console.error('D.S cloud load:',err);
+   // A cloud/table error is not an authentication failure. Keep the valid session
+   // and dashboard open; report the sync issue without forcing another login.
+   setCloudStatus('SYNCFOUT');
+   if($('dsAuthMsg'))$('dsAuthMsg').textContent='Je bent ingelogd, maar synchroniseren lukt nog niet: '+(err.message||'controleer de tabel en RLS-instellingen');
   }
- }catch(err){dsApplyingCloud=false;dsCloudReady=false;console.error('D.S cloud load:',err);setCloudStatus('VERBINDINGSFOUT');$('dsAuthMsg').textContent='Synchronisatie mislukt: '+(err.message||'controleer de Supabase-instellingen');showAuthGate(true);}
+ })();
+ try{return await dsSessionTask;}finally{dsSessionTask=null;}
 }
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){alert('Opslaan lukt niet. Exporteer een backup om je gegevens veilig te stellen.')}render();if(typeof renderExtended==='function')renderExtended();queueCloudSave();}
 
@@ -396,9 +415,16 @@ authForm?.addEventListener('submit',async e=>{
 });
 $('cloudSignOut')?.addEventListener('click',async()=>{if(dsSupabase)await dsSupabase.auth.signOut();});
 if(window.supabase?.createClient){
- dsSupabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
- dsSupabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>applyCloudSession(session),0);});
- dsSupabase.auth.getSession().then(({data})=>applyCloudSession(data.session)).catch(err=>{console.error(err);showAuthGate(true);});
+ dsSupabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
+  auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+ });
+ // INITIAL_SESSION supplies the stored login on startup; auth events are the
+ // single source of truth, avoiding a race with a separate getSession() call.
+ dsSupabase.auth.onAuthStateChange((event,session)=>{
+  if(event==='SIGNED_OUT'){applyCloudSession(null);return;}
+  if(session?.user)setTimeout(()=>applyCloudSession(session),0);
+  else if(event==='INITIAL_SESSION')applyCloudSession(null);
+ });
 }else{showAuthGate(true);$('dsAuthMsg').textContent='Supabase-client kon niet laden. Controleer je internetverbinding.';}
 })();
 </script>
