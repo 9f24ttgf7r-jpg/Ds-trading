@@ -262,7 +262,7 @@ input::placeholder,textarea::placeholder { color:rgba(255,255,255,.9) !important
 </style>
 </head>
 <body><div id="ds-fixed-car-background" aria-hidden="true"></div><main class="wrap">
-<header class="top"><button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false">☰</button><div class="brand"><div class="logo">D.S</div><div><h1>D.S TRADING</h1><small>PERFORMANCE TERMINAL</small></div></div><div class="top-actions"><span class="pill">● PERSONAL DASHBOARD</span></div></header>
+<header class="top"><button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false">☰</button><div class="brand"><div class="logo">D.S</div><div><h1>D.S TRADING</h1><small>PERFORMANCE TERMINAL</small></div></div><div class="top-actions"><span class="pill">● PERSONAL DASHBOARD</span><span id="cloudStatus" class="pill" style="font-size:10px">● NIET VERBONDEN</span><button type="button" class="btn" id="cloudSignOut" hidden>Uitloggen</button></div></header>
 <nav aria-hidden="true"><button class="active" data-tab="overview">Overview</button><button data-tab="payouts">Payouts</button><button data-tab="accounts">Accounts</button><button data-tab="journal">Trading journal</button><button data-tab="analytics">Analytics</button><button data-tab="calendar">Kalender</button><button data-tab="risk">Risk management</button><button data-tab="import">CSV import/export</button></nav>
 <div class="menu-backdrop" id="menuBackdrop"></div><aside class="side-menu" id="sideMenu" aria-hidden="true"><div class="menu-head"><b>NAVIGATIE</b><button type="button" id="menuClose" aria-label="Sluiten">×</button></div><button data-menu-tab="overview">Overview</button><button data-menu-tab="payouts">Payouts</button><button data-menu-tab="accounts">Accounts</button><button data-menu-tab="journal">Trading Journal</button><button data-menu-tab="analytics">Analytics</button><button data-menu-tab="calendar">Kalender</button><button data-menu-tab="risk">Risk Management</button><button data-menu-tab="import">CSV import/export</button></aside>
 <section id="overview" class="section active"><section class="hero"><div class="eyebrow">Trading journey · gestart 24 september 2026</div><h2 id="heroTotal">$24,644.16</h2><p>Lifetime payouts · Lucid Trading</p></section>
@@ -279,6 +279,7 @@ input::placeholder,textarea::placeholder { color:rgba(255,255,255,.9) !important
 </main>
 <div class="daily-modal" id="dailyModal" role="dialog" aria-modal="true" aria-labelledby="dailyModalTitle"><div class="daily-modal-card"><div class="actions" style="justify-content:space-between;align-items:center"><h3 id="dailyModalTitle">Dagresultaat</h3><button type="button" class="btn" id="dailyModalClose" aria-label="Sluiten">×</button></div><p class="hint" id="dailyModalDate">—</p><form id="dailyLogForm"><div class="field"><label for="dailyPnl">Dagwinst / verlies (USD)</label><input id="dailyPnl" type="number" step="0.01" placeholder="Bijv. 350 of -150"></div><div class="field"><label for="dailyRR">Resultaat in R (optioneel)</label><input id="dailyRR" type="number" step="0.1" placeholder="Bijv. 2 of -1"></div><div class="field"><label for="dailyCount">Aantal trades (optioneel)</label><input id="dailyCount" type="number" min="0" step="1" placeholder="Bijv. 3"></div><div class="field"><label for="dailyNote">Notities (optioneel)</label><textarea id="dailyNote" placeholder="Hoe verliep je tradingdag?"></textarea></div><div class="daily-modal-actions"><button type="button" class="btn" id="dailyModalCancel">Annuleren</button><button type="submit" class="btn primary">Dag opslaan</button></div></form></div></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -291,12 +292,45 @@ const money=n=>'$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,
 const fmtDate=s=>{if(!s)return '—';const [y,m,d]=s.split('-');return `${d}-${m}-${y}`};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-// Cloud sync tijdelijk uitgeschakeld: eerst stabiele lokale basis.
+const SUPABASE_URL='https://vmzfywoyzpqlxkdsxypc.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_9MsBm_wnZOsycuUOFIbZRA_Ma4VL9Cb';
+let dsSupabase=null,dsUser=null,dsCloudReady=false,dsApplyingCloud=false,dsSaveTimer=null,dsSessionRun=0;
+function setCloudStatus(message){const el=$('cloudStatus');if(el)el.textContent='● '+message;}
+function showAuthGate(show){$('dsAuthGate')?.classList.toggle('show',!!show);document.body.style.overflow=show?'hidden':'';}
+function queueCloudSave(){
+ if(!dsCloudReady||!dsUser||dsApplyingCloud)return;
+ clearTimeout(dsSaveTimer);setCloudStatus('SYNCHRONISEREN…');
+ dsSaveTimer=setTimeout(async()=>{
+  try{
+   const {error}=await dsSupabase.from('user_app_state').upsert({user_id:dsUser.id,state:state,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+   if(error)throw error;setCloudStatus('GESYNCHRONISEERD');
+  }catch(err){console.error('D.S cloud sync:',err);setCloudStatus('SYNCFOUT');if($('dsAuthMsg'))$('dsAuthMsg').textContent='Opslaan naar de cloud mislukt: '+(err.message||'controleer de Supabase-beveiligingsregels.');}
+ },700);
+}
+async function applyCloudSession(session,source='session'){
+ const run=++dsSessionRun,nextUser=session?.user||null;
+ if(!nextUser){dsUser=null;dsCloudReady=false;showAuthGate(true);setCloudStatus('NIET VERBONDEN');if($('cloudSignOut'))$('cloudSignOut').hidden=true;return;}
+ dsUser=nextUser;dsCloudReady=false;showAuthGate(false);if($('cloudSignOut'))$('cloudSignOut').hidden=false;setCloudStatus('CLOUDDATA LADEN…');
+ try{
+  const {data,error}=await dsSupabase.from('user_app_state').select('state').eq('user_id',nextUser.id).maybeSingle();
+  if(run!==dsSessionRun||dsUser?.id!==nextUser.id)return;
+  if(error)throw error;
+  if(!data||!data.state){
+   // Veiligheidsregel: nooit automatisch een nieuw record aanmaken; zo kan een verkeerde login geen bestaande data overschrijven.
+   setCloudStatus('GEEN CLOUDRECORD');
+   if($('dsAuthMsg'))$('dsAuthMsg').textContent='Je bent ingelogd, maar voor dit account is geen bestaand dashboardrecord gevonden. Er wordt niets overschreven. Controleer of je met hetzelfde Supabase-account bent ingelogd als vroeger.';
+   dsCloudReady=false;return;
+  }
+  const cloudState=data.state;
+  if(!Array.isArray(cloudState.trades)||!Array.isArray(cloudState.payouts)||!Array.isArray(cloudState.accounts)||!cloudState.dailyLogs||typeof cloudState.dailyLogs!=='object'||Array.isArray(cloudState.dailyLogs)){
+   throw new Error('De opgeslagen dashboardstructuur is onverwacht. Er is niets gewijzigd.');
+  }
+  dsApplyingCloud=true;state=cloudState;localStorage.setItem(KEY,JSON.stringify(state));render();if(typeof renderExtended==='function')renderExtended();dsApplyingCloud=false;dsCloudReady=true;setCloudStatus('GESYNCHRONISEERD');
+ }catch(err){if(run!==dsSessionRun||dsUser?.id!==nextUser.id)return;dsApplyingCloud=false;dsCloudReady=false;console.error('D.S cloud load:',err);setCloudStatus('SYNCFOUT');if($('dsAuthMsg'))$('dsAuthMsg').textContent='Cloudgegevens konden niet worden geladen: '+(err.message||'controleer tabel en RLS-beleid.');}
+}
 function persist(){
- try{localStorage.setItem(KEY,JSON.stringify(state));}
- catch(e){alert('Opslaan lukt niet. Exporteer een backup om je gegevens veilig te stellen.')}
- render();
- if(typeof renderExtended==='function')renderExtended();
+ try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){alert('Opslaan lukt niet. Exporteer een backup om je gegevens veilig te stellen.');}
+ render();if(typeof renderExtended==='function')renderExtended();queueCloudSave();
 }
 
 function render(){
@@ -372,8 +406,36 @@ document.querySelectorAll('nav button[data-tab]').forEach(b=>b.addEventListener(
 ['riskBalance','riskPercent','riskDistance','riskPointValue','dailyLimit','dailyResult'].forEach(id=>$(id)?.addEventListener('input',updateRiskCalc));$('calPrev')?.addEventListener('click',()=>{calendarDate.setMonth(calendarDate.getMonth()-1);renderCalendar();});$('calNext')?.addEventListener('click',()=>{calendarDate.setMonth(calendarDate.getMonth()+1);renderCalendar();});$('calendarGrid')?.addEventListener('click',e=>{const b=e.target.closest('[data-cal-day]');if(b)renderCalendarDay(b.dataset.calDay);});
 
 render();renderExtended();
+const authForm=$('dsAuthForm');
+authForm?.addEventListener('submit',async e=>{
+ e.preventDefault();if(!dsSupabase){$('dsAuthMsg').textContent='Supabase-client kon niet laden. Vernieuw de pagina.';return;}
+ const email=$('dsAuthEmail').value.trim(),password=$('dsAuthPassword').value;$('dsAuthSubmit').disabled=true;$('dsAuthSubmit').textContent='Even wachten…';$('dsAuthMsg').textContent='';
+ try{const {error}=await dsSupabase.auth.signInWithPassword({email,password});if(error)throw error;}
+ catch(err){$('dsAuthMsg').textContent=err.message||'Inloggen mislukt.';}
+ finally{$('dsAuthSubmit').disabled=false;$('dsAuthSubmit').textContent='Inloggen';}
+});
+$('cloudSignOut')?.addEventListener('click',async()=>{if(dsSupabase)await dsSupabase.auth.signOut();});
+if(window.supabase?.createClient){
+ dsSupabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+ dsSupabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')applyCloudSession(null,'event');else if(session)setTimeout(()=>applyCloudSession(session,'event'),0);});
+ dsSupabase.auth.getSession().then(({data,error})=>{if(error)throw error;if(data.session)applyCloudSession(data.session,'initial');else applyCloudSession(null,'initial');}).catch(err=>{console.error('D.S getSession:',err);setCloudStatus('AUTHFOUT');if($('dsAuthMsg'))$('dsAuthMsg').textContent=err.message||'Supabase-authenticatie kon niet worden gecontroleerd.';});
+}else{showAuthGate(true);$('dsAuthMsg').textContent='Supabase-client kon niet laden. Controleer je internetverbinding.';}
 })();
 </script>
 
 
+
+<style>
+#dsAuthGate{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.94);backdrop-filter:blur(18px);display:none;align-items:center;justify-content:center;padding:20px}
+#dsAuthGate.show{display:flex}
+#dsAuthCard{width:min(440px,100%);background:#101010;border:1px solid rgba(255,255,255,.25);border-radius:22px;padding:26px;box-shadow:0 24px 80px #0009;color:#fff}
+#dsAuthCard h2{margin:0 0 8px;font-size:25px}#dsAuthCard p{color:#fff;line-height:1.5}
+#dsAuthCard label{display:block;margin:16px 0 6px;font-size:13px;color:#fff}
+#dsAuthCard input{width:100%;padding:13px 14px;border:1px solid rgba(255,255,255,.35);border-radius:11px;background:#080808;color:white;font:inherit}
+#dsAuthCard button{margin-top:16px;width:100%;padding:13px;border:0;border-radius:11px;background:#16834b;color:white;font-weight:700;font-size:15px}
+#dsAuthMsg{min-height:22px;margin-top:12px;font-size:13px;color:#ffd166;overflow-wrap:anywhere}
+</style>
+<div id="dsAuthGate" role="dialog" aria-modal="true" aria-labelledby="dsAuthTitle">
+ <form id="dsAuthForm"><div id="dsAuthCard"><div class="logo" style="margin-bottom:18px">D.S</div><h2 id="dsAuthTitle">D.S TRADING</h2><p>Log in om je tradinggegevens automatisch te synchroniseren tussen je iPhone en computer.</p><label for="dsAuthEmail">E-mailadres</label><input id="dsAuthEmail" type="email" autocomplete="username" required><label for="dsAuthPassword">Wachtwoord</label><input id="dsAuthPassword" type="password" autocomplete="current-password" required><button id="dsAuthSubmit" type="submit">Inloggen</button><div id="dsAuthMsg" aria-live="polite"></div></div></form>
+</div>
 </body></html>
